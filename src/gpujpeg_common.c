@@ -2196,6 +2196,7 @@ gpujpeg_pixel_format_is_subsampled(enum gpujpeg_pixel_format pixel_format)
     return -1;
 }
 /**
+ * @returns (stop-start) difference in milliseconds
  * @retval >=0 on success
  * @retval  <0 on failure
  */

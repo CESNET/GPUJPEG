@@ -4,6 +4,10 @@ unreleased
 - added gpujpeg_pixel_format_is_subsampled()
 - removed deprecated GPUJPEG_ENCODER_OPT_OUT_PINNED (GPUJPEG_ENC_OPT_OUT
 should be used instead)
+- add encoder option GPUJPEG_ENC_OPT_HUFF_OPTIMAL to generate
+optimal Huffman tables. This reduces compressed size by some
+10-25% in case of images with many restart intervals as generated
+by GPUJPEG by default
 
 2026-11-11 - 0.27.14
 ----------
