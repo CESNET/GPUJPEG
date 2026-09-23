@@ -2,6 +2,8 @@ unreleased
 ----------
 
 - added gpujpeg_pixel_format_is_subsampled()
+- removed deprecated GPUJPEG_ENCODER_OPT_OUT_PINNED (GPUJPEG_ENC_OPT_OUT
+should be used instead)
 
 2026-11-11 - 0.27.14
 ----------
