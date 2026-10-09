@@ -42,6 +42,9 @@ gpujpeg_huffman_optimal_tab_gpu_create();
 void
 gpujpeg_huffman_optimal_tab_gpu_destroy(struct gpujpeg_huffman_optimal_tab_gen* huffman_optimized);
 
+
+/// @retval 0 if succeeded
+/// @retval non-zero otherwise
 int
 gpujpeg_huffman_optimal_tab_gpu_generate(
     struct gpujpeg_encoder* encoder, struct gpujpeg_huffman_optimal_tab_gen* huffman_optimized);

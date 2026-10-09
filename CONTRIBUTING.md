@@ -15,7 +15,9 @@ Table of contents
 
 - [Testing](#testing)
 - [Reporting bugs](#reporting-bugs)
+  * [Test image pattern](#test-image-pattern)
 - [Development](#development)
+  * [Coding Conventions](#coding-conventions)
 - [Compatibility](#compatibility)
 - [GitHub CI](#github-ci)
 - [Contacting us](#contacting-us)
@@ -105,6 +107,14 @@ breaking any of the tests it is advised to consult with us (but if
 reasonable the test can be adjusted directly, eg. as part of a PR).
 
 Feel free to contact us for support or advice.
+
+### Coding Conventions
+
+See [.clang-format](.clang-format) for formatting rules.
+
+Symbols in external API should be prefixed with `gpujpeg_`, internal may
+be prefixed with `gj_` although existing symbols are also
+`gpujpeg_`-prefixed.
 
 Compatibility
 -------------
