@@ -541,8 +541,8 @@ do_decode(const char* in, const char* out, struct gpujpeg_parameters param, stru
     // Get and check input and output image
     const char* input = tstr_to_mbs(in);
     char* output = tstr_to_mbs(out);
+    char buffer_output[255];
     if ( encode ) {
-        char buffer_output[255];
         if ( param_image.color_space != GPUJPEG_RGB ) {
             snprintf(buffer_output, sizeof buffer_output, "%s.decoded.yuv", output);
         }
