@@ -62,7 +62,7 @@ test_4k_synthetic
 
 if ! command -v vgpu >/dev/null; then
         echo "PantheonSim not found (vgpu not in PATH) - skipping tests" >&1
-        if [ "$CI" ]; then
+        if [ "${CI-}" ]; then
                 exit 1
         fi
         exit 100
