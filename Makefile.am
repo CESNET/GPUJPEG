@@ -16,7 +16,7 @@ pkgconfigdir = $(libdir)/pkgconfig
 library_includedir=$(includedir)/libgpujpeg/
 gpujpeg_libincludedir = $(libdir)/libgpujpeg
 
-EXTRA_DIST = AUTHORS CONTRIBUTING.md COPYING FAQ.md INSTALL NEWS.md README.md
+EXTRA_DIST = AUTHORS CONTRIBUTING.md COPYING FAQ.md INSTALL NEWS.md README.md THIRD_PARTY.md
 bin_PROGRAMS = gpujpegtool
 pkgconfig_DATA = libgpujpeg.pc
 

@@ -230,7 +230,7 @@ install(TARGETS ${PROJECT_NAME} gpujpeg-bin
         PUBLIC_HEADER DESTINATION include/libgpujpeg
         RUNTIME DESTINATION bin)
 
-install(FILES AUTHORS CONTRIBUTING.md COPYING FAQ.md INSTALL NEWS.md README.md
+install(FILES AUTHORS CONTRIBUTING.md COPYING FAQ.md INSTALL NEWS.md README.md THIRD_PARTY.md
         DESTINATION share/doc/libgpujpeg)
 
 install(FILES ${CMAKE_CURRENT_BINARY_DIR}/libgpujpeg.pc DESTINATION share/pkgconfig)

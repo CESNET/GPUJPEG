@@ -462,7 +462,7 @@ application** you need:
 License and Acknowledgments
 ---------------------------
 
-- See file [COPYING](COPYING).
+- See file [COPYING](COPYING) and [THIRD_PARTY.md](THIRD_PARTY.md).
 - This software contains source code provided by NVIDIA Corporation.
 - This software source code is based on SiGenGPU \[[3]\].
 - Thanks
