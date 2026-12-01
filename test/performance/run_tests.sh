@@ -9,10 +9,16 @@ fi
 test_4k_synthetic () (
         export VGPU_COUNTERS=1
         res=$(mktemp)
-        vgpu run --gpu nvidia/rtx3080ti "$GPUJPEG" -q 75 -e \
-                3840x2160.random.tst /dev/null 2>&1 | grep -E \
-                '\[counters\]|inst_executed|global  ld' >"$res"
+        res2=$(mktemp)
         ref=$(mktemp)
+        trap 'rm "$ref" "$res" "$res2"' EXIT
+        if ! vgpu run --gpu nvidia/rtx3080ti "$GPUJPEG" -q 75 -e \
+                3840x2160.random.tst /dev/null > "$res2" 2>&1; then
+                echo "vgpu run failed with error code. Output:"
+                cat "$res2"
+                exit 2
+        fi
+        grep -E '\[counters\]|inst_executed|global  ld' <"$res2" >"$res"
         cat <<EOF >"$ref"
 557115 0
 779673600 24883200
@@ -44,14 +50,15 @@ EOF
                         echo "global access in $header is $gl_perc% of the reference (>=130%)!" >&2
                         exit 1
                 fi
-                if [ ! "$CI" ]; then
-                        continue
+                warnings=/tmp/warnings
+                if [ ! "${CI-}" ]; then
+                        warnings=/dev/stderr
                 fi
                 if [ "$inst_perc" -ge 110 ]; then
-                        echo "duration $header is $inst_perc% of the reference (>=110%)!" >>/tmp/warnings
+                        echo "duration $header is $inst_perc% of the reference (>=110%)!" >> $warnings
                 fi
                 if [ "$gl_perc" -ge 110 ]; then
-                        echo "global access in $header is $gl_perc% of the reference (>=110%)!" >>/tmp/warnings
+                        echo "global access in $header is $gl_perc% of the reference (>=110%)!" >> $warnings
                 fi
         done
 )
