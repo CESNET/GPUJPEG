@@ -27,6 +27,8 @@ Independent JPEG Group (libjpeg-turbo)
   object)
 - The code is used to generate optimal Huffman tables
   (encoder option `enc_huff_optimal`).
+- **Optional**: can be disabled with `-DENABLE_JCHUFF=OFF` (default `ON`). When it
+  is disabled, the `enc_huff_optimal` encoder option is not available.
 
 stb_image, stb_image_write
 --------------------------

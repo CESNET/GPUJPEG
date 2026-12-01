@@ -151,6 +151,10 @@ test_huffman_optimal_gen()
             fprintf(stderr, "--\n");
             return;
     }
+#ifdef NO_JCHUFF
+    fprintf(stderr, "--\n");
+    return;
+#endif
 
     struct gpujpeg_encoder* encoder = gpujpeg_encoder_create(0);
     ASSERT(encoder != NULL);

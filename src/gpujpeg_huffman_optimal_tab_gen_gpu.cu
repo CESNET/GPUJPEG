@@ -583,6 +583,10 @@ gpujpeg_huffman_optimal_tab_gpu_generate(
     cudaStreamSynchronize(coder->stream);
     gpujpeg_cuda_check_error("Generating optimized Huffman tables", return -1);
 
+#ifdef NO_JCHUFF
+    ERROR_MSG("Optimal table generation disabled - jchuff component not compiled in!\n");
+    return GPUJPEG_ERROR;
+#else
 #ifdef DEBUG_TIMERS
     double t0 = gpujpeg_get_time();
 #endif
@@ -606,4 +610,5 @@ gpujpeg_huffman_optimal_tab_gpu_generate(
 
     // indicate success
     return ret;
+#endif
 }

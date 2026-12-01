@@ -10,6 +10,7 @@ option(CMAKE_CUDA_ARCHITECTURES "CUDA architectures to build for (needs CMake 3.
 option(DEBUG_TIMERS "Enable debug timers (devel only)" OFF)
 option(FAST_COMPILE "Disable some rarely used features to increase compile speed eg. non-standard subsampling (mostly intended for development)" OFF)
 option(ENABLE_FPNGE "Enable fpnge - requires c++ and sse4" OFF)
+option(ENABLE_JCHUFF "Enable optimal Huffman table generation" ON)
 option(USE_NATIVE_CPU_ARCH "Use -march=native for compilation (Linux only)" OFF)
 option(HUFFMAN_GPU_CONST_TABLES "Enable Huffman GPU decoder quick const tables" OFF)
 set(OPENGL_CONTEXT AUTO CACHE STRING "Use specifiedn OpenGL context creation, options are: AUTO GLX GLFW NONE")
@@ -193,6 +194,11 @@ file(GLOB H_FILES libgpujpeg/*.h ${CMAKE_CURRENT_BINARY_DIR}/libgpujpeg/gpujpeg_
 file(GLOB_RECURSE C_FILES src/*.c src/*.cu)
 list(REMOVE_ITEM C_FILES "${CMAKE_CURRENT_SOURCE_DIR}/src/main.c")
 list(REMOVE_ITEM C_FILES "${CMAKE_CURRENT_SOURCE_DIR}/src/utils/getopt.c")
+if(NOT ENABLE_JCHUFF)
+    list(REMOVE_ITEM C_FILES "${CMAKE_CURRENT_SOURCE_DIR}/src/utils/jchuff.c")
+    add_definitions(-DNO_JCHUFF)
+    set(UNIT_TEST_CPPFLAGS CPPFLAGS=-DNO_JCHUFF)
+endif()
 add_library(gpujpeg ${H_FILES} ${C_FILES} ${CXX_FILES})
 target_include_directories(${PROJECT_NAME}
     PUBLIC ${CMAKE_CUDA_TOOLKIT_INCLUDE_DIRECTORIES}
@@ -272,7 +278,8 @@ add_custom_target(cscope cscope -bv ${ALL_SOURCES})
 add_custom_target(ctags ctags ${ALL_SOURCES})
 add_custom_target(universal-ctags ctags-universal ${ALL_SOURCES})
 
-add_test(NAME unittests COMMAND make -C test/unit BUILD_DIR=${CMAKE_BINARY_DIR}
+add_test(NAME unittests COMMAND make -B -C test/unit BUILD_DIR=${CMAKE_BINARY_DIR}
+        ${UNIT_TEST_CPPFLAGS}
         LIBDIR=${CMAKE_BINARY_DIR} CPATH=${CMAKE_CUDA_COMPILER_TOOLKIT_ROOT}/include
         LIBRARY_PATH=${CMAKE_CUDA_COMPILER_TOOLKIT_ROOT}/lib64
         WORKING_DIRECTORY ${CMAKE_SOURCE_DIR})

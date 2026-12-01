@@ -834,7 +834,17 @@ gpujpeg_encoder_set_option(struct gpujpeg_encoder* encoder, const char *opt, con
         return add_metadata(&encoder->writer->metadata, val);
     }
     if ( strcmp(opt, GPUJPEG_ENC_OPT_HUFF_OPTIMAL) == 0 ) {
-        return gpujpeg_parse_bool_opt(&encoder->optimize_huffman, val, GPUJPEG_ENC_OPT_HUFF_OPTIMAL);
+        int ret = gpujpeg_parse_bool_opt(&encoder->optimize_huffman, val, GPUJPEG_ENC_OPT_HUFF_OPTIMAL);
+        if ( ret != GPUJPEG_NOERR || !encoder->optimize_huffman ) {
+            return ret;
+        }
+#ifdef NO_JCHUFF
+        ERROR_MSG("Optimal table generation disabled - jchuff component not compiled in!\n");
+        encoder->optimize_huffman = false;
+        return GPUJPEG_ERROR;
+#else
+        return ret;
+#endif
     }
     ERROR_MSG("Invalid encoder option: %s!\n", opt);
     return GPUJPEG_ERROR;
