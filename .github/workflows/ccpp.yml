@@ -16,6 +16,8 @@ on:
       - '**.m'
       - '**.mm'
       - 'CMakeLists.txt'
+      - 'NEWS.md'
+      - 'README.md'
       - 'libgpujpeg.pc.*'
 
 jobs:

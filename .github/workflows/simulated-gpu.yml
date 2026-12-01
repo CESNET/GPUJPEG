@@ -21,6 +21,8 @@ on:
       - '**.m'
       - '**.mm'
       - 'CMakeLists.txt'
+      - 'test/**'
+      - 'colors/**'
   pull_request:
 
 # The simulated-GPU job reads the repository and nothing else. The
