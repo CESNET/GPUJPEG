@@ -979,6 +979,7 @@ gpujpeg_huffman_gpu_add_packed_table(uint32_t * const dest, const struct gpujpeg
 struct gpujpeg_huffman_gpu_encoder *
 gpujpeg_huffman_gpu_encoder_create(const struct gpujpeg_encoder * encoder)
 {
+#define err_action gpujpeg_huffman_gpu_encoder_destroy(huffman_gpu_encoder); return NULL
     const struct gpujpeg_coder* coder = &encoder->coder;
     struct gpujpeg_huffman_gpu_encoder * huffman_gpu_encoder = (struct gpujpeg_huffman_gpu_encoder *) malloc(sizeof(struct gpujpeg_huffman_gpu_encoder));
     if ( huffman_gpu_encoder == NULL ) {
@@ -988,13 +989,13 @@ gpujpeg_huffman_gpu_encoder_create(const struct gpujpeg_encoder * encoder)
 
     // Allocate
     cudaMalloc((void**)&huffman_gpu_encoder->d_gpujpeg_huffman_output_byte_count, sizeof(unsigned int));
-    gpujpeg_cuda_check_error("Allocation of huffman output byte count failed", return NULL);
+    gpujpeg_cuda_check_error("Allocation of huffman output byte count failed", err_action);
 
     // Initialize decomposition lookup table
     cudaFuncSetCacheConfig(gpujpeg_huffman_gpu_encoder_value_decomposition_init_kernel, cudaFuncCachePreferShared);
     gpujpeg_huffman_gpu_encoder_value_decomposition_init_kernel<<<32, 256, 0, coder->stream>>>();  // 8192 threads total
     cudaStreamSynchronize(coder->stream);
-    gpujpeg_cuda_check_error("Decomposition LUT initialization failed", return NULL);
+    gpujpeg_cuda_check_error("Decomposition LUT initialization failed", err_action);
 
     // compose GPU version of the huffman LUT and copy it into GPU memory (for CC >= 2.0)
     uint32_t gpujpeg_huffman_cpu_lut[(256 + 1) * 4];
@@ -1004,26 +1005,26 @@ gpujpeg_huffman_gpu_encoder_create(const struct gpujpeg_encoder * encoder)
     gpujpeg_huffman_gpu_add_packed_table(gpujpeg_huffman_cpu_lut + 257 * 3, &encoder->table_huffman[GPUJPEG_COMPONENT_CHROMINANCE][GPUJPEG_HUFFMAN_DC], false);
     size_t lut_len = (256 + 1) * 4 * sizeof(*huffman_gpu_encoder->d_gpujpeg_huffman_gpu_lut);
     cudaMalloc((void**)&huffman_gpu_encoder->d_gpujpeg_huffman_gpu_lut, lut_len);
-    gpujpeg_cuda_check_error("Allocation of huffman GPU LUT", gpujpeg_huffman_gpu_encoder_destroy(huffman_gpu_encoder); return NULL);
+    gpujpeg_cuda_check_error("Allocation of huffman GPU LUT", err_action);
     cudaMemcpy(
         huffman_gpu_encoder->d_gpujpeg_huffman_gpu_lut,
         gpujpeg_huffman_cpu_lut,
         lut_len,
         cudaMemcpyHostToDevice
     );
-    gpujpeg_cuda_check_error("Huffman encoder init (Huffman LUT copy)", return NULL);
+    gpujpeg_cuda_check_error("Huffman encoder init (Huffman LUT copy)", err_action);
 
     // Copy original Huffman coding tables to GPU memory (for CC 1.x)
     size_t table_len = sizeof(*huffman_gpu_encoder->d_gpujpeg_huffman_gpu_encoder_table_huffman);
     cudaMalloc((void**)&huffman_gpu_encoder->d_gpujpeg_huffman_gpu_encoder_table_huffman, table_len);
-    gpujpeg_cuda_check_error("Allocation of huffman GPU table", gpujpeg_huffman_gpu_encoder_destroy(huffman_gpu_encoder); return NULL);
+    gpujpeg_cuda_check_error("Allocation of huffman GPU table", err_action);
     cudaMemcpy(
         huffman_gpu_encoder->d_gpujpeg_huffman_gpu_encoder_table_huffman,
         &encoder->table_huffman[GPUJPEG_COMPONENT_LUMINANCE][GPUJPEG_HUFFMAN_DC],
         table_len,
         cudaMemcpyHostToDevice
     );
-    gpujpeg_cuda_check_error("Huffman encoder init (Huffman coding table)", return NULL);
+    gpujpeg_cuda_check_error("Huffman encoder init (Huffman coding table)", err_action);
 
     // Copy natural order to constant device memory
     cudaMemcpyToSymbol(
@@ -1033,7 +1034,7 @@ gpujpeg_huffman_gpu_encoder_create(const struct gpujpeg_encoder * encoder)
         0,
         cudaMemcpyHostToDevice
     );
-    gpujpeg_cuda_check_error("Huffman encoder init (natural order copy)", return NULL);
+    gpujpeg_cuda_check_error("Huffman encoder init (natural order copy)", err_action);
 
     // Configure more shared memory for all kernels
     cudaFuncSetCacheConfig(gpujpeg_huffman_encoder_encode_kernel_warp<true>, cudaFuncCachePreferShared);
@@ -1044,6 +1045,7 @@ gpujpeg_huffman_gpu_encoder_create(const struct gpujpeg_encoder * encoder)
     cudaFuncSetCacheConfig(gpujpeg_huffman_encoder_allocation_kernel, cudaFuncCachePreferShared);
 
     return huffman_gpu_encoder;
+#undef err_action
 }
 
 void
