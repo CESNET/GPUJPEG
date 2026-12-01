@@ -348,6 +348,51 @@ adjust_params(struct gpujpeg_coder* coder, const struct gpujpeg_parameters* para
     return param_adjusted;
 }
 
+// handles:
+// - state change - opt off->on (init), on->off (restore default tables)
+// - if currently enabled, perform the table generation immediately
+static int
+handle_huffman_optimal_table(struct gpujpeg_encoder* encoder)
+{
+    if ( encoder->optimize_huffman ) {
+        if ( encoder->huffman_optimize_state == NULL ) {
+            encoder->huffman_optimize_state = gpujpeg_huffman_optimal_tab_gpu_create();
+            if ( encoder->huffman_optimize_state == NULL ) {
+                return -1;
+            }
+        }
+        return gpujpeg_huffman_optimal_tab_gpu_generate(encoder, encoder->huffman_optimize_state);
+    }
+
+    // ok optimized huffman is disabled and was not enabled before
+    if ( !encoder->huffman_optimize_state ) {
+        return 0;
+    }
+
+    // Init huffman tables for encoder
+    for ( int comp_type = 0; comp_type < GPUJPEG_COMPONENT_TYPE_COUNT; comp_type++ ) {
+        for ( int huff_type = 0; huff_type < GPUJPEG_HUFFMAN_TYPE_COUNT; huff_type++ ) {
+            if ( gpujpeg_table_huffman_encoder_init(&encoder->table_huffman[comp_type][huff_type],
+                                                    (enum gpujpeg_component_type)comp_type,
+                                                    (enum gpujpeg_huffman_type)huff_type) != 0 ) {
+                return -1;
+            }
+        }
+    }
+    // we need to reinit the huffman encoder to restore default tables
+    struct gpujpeg_huffman_gpu_encoder* new_huff = gpujpeg_huffman_gpu_encoder_create(encoder);
+    if ( !new_huff ) {
+        return -1;
+    }
+    gpujpeg_huffman_gpu_encoder_destroy(encoder->huffman_gpu_encoder);
+    encoder->huffman_gpu_encoder = new_huff;
+
+    gpujpeg_huffman_optimal_tab_gpu_destroy(encoder->huffman_optimize_state);
+    encoder->huffman_optimize_state = NULL;
+
+    return 0;
+}
+
 /* Documented at declaration */
 int
 gpujpeg_encoder_encode(struct gpujpeg_encoder* encoder, const struct gpujpeg_parameters* param,
@@ -503,15 +548,8 @@ gpujpeg_encoder_encode(struct gpujpeg_encoder* encoder, const struct gpujpeg_par
 
     GPUJPEG_CUSTOM_TIMER_STOP(coder->duration_dct_quantization, coder->param.perf_stats, coder->stream, return -1);
 
-    if ( encoder->optimize_huffman ) {
-        if ( encoder->huffman_optimize_state == NULL ) {
-            if ( (encoder->huffman_optimize_state = gpujpeg_huffman_optimal_tab_gpu_create()) == NULL ) {
-                return -1;
-            }
-        }
-        if ( (rc = gpujpeg_huffman_optimal_tab_gpu_generate(encoder, encoder->huffman_optimize_state)) ) {
-            return rc;
-        }
+    if ( ( rc = handle_huffman_optimal_table(encoder)) ) {
+        return rc;
     }
 
     // Perform huffman coding on CPU (when restart interval is not set)
