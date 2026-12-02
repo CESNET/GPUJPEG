@@ -99,12 +99,13 @@ are several fields that may you consider:
 Please note that your changes should not change default behavior or
 remove features to be accepted unless agreed by GPUJPEG developers.
 
-These change should pass CMake tests (`unittests`, `test-colors`,
-`performance`, `quality` and `regression`). Especially _performance_
-tests (but also others) may be negotiable - those are intended to catch
-unintended regression. If the change is inteneded but have side effects
-breaking any of the tests it is advised to consult with us (but if
-reasonable the test can be adjusted directly, eg. as part of a PR).
+These changes shall pass CMake tests (`unittests`, `test-colors`,
+`performance`, `quality`, `regression` and `size`). The non-functional
+tests (mainly `performance`) may be negotiable - those are intended to
+catch unintended regression but are indicative only. If the change is
+intended but have side effects breaking any of the tests it is advised
+to consult with us (but if reasonable the test can be adjusted directly,
+eg. as part of a PR).
 
 Feel free to contact us for support or advice.
 

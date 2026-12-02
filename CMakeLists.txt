@@ -294,5 +294,12 @@ add_test(
         ${CMAKE_CURRENT_SOURCE_DIR}/test/performance/run_tests.sh
         ${CMAKE_CURRENT_BINARY_DIR}/${GPUJPEG_BIN_OUTPUT_NAME})
 set_tests_properties(performance PROPERTIES SKIP_RETURN_CODE 100)
+add_test(
+    NAME size
+    COMMAND
+        env ${UNIT_TEST_CPPFLAGS}
+        ${CMAKE_CURRENT_SOURCE_DIR}/test/size/run_tests.sh
+        ${CMAKE_CURRENT_BINARY_DIR}/${GPUJPEG_BIN_OUTPUT_NAME})
+set_tests_properties(size PROPERTIES SKIP_RETURN_CODE 100)
 
 # vim: sw=4
