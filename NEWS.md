@@ -1,4 +1,4 @@
-unreleased
+2026-12-03 - 0.28.0
 ----------
 
 - added gpujpeg_pixel_format_is_subsampled()
