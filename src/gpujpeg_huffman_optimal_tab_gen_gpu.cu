@@ -489,6 +489,7 @@ gpujpeg_huffman_count_freqs_cc20(
 
 struct gpujpeg_huffman_optimal_tab_gen *
 gpujpeg_huffman_optimal_tab_gpu_create() {
+#define handle_err { gpujpeg_huffman_optimal_tab_gpu_destroy(huffman_optimized); return nullptr; }
     auto* huffman_optimized =
         (struct gpujpeg_huffman_optimal_tab_gen*)calloc(1, sizeof(struct gpujpeg_huffman_optimal_tab_gen));
     if ( huffman_optimized == NULL ) {
@@ -502,19 +503,17 @@ gpujpeg_huffman_optimal_tab_gpu_create() {
         0,
         cudaMemcpyHostToDevice
     );
-    gpujpeg_cuda_check_error("Optimal Huffman tables init (natural order copy)", { free(huffman_optimized); return NULL; });
-    GPUJPEG_CUSTOM_TIMER_CREATE(huffman_optimized->kernel_duration, { free(huffman_optimized); return NULL; });
+    gpujpeg_cuda_check_error("Optimal Huffman tables init (natural order copy)", handle_err);
+    GPUJPEG_CUSTOM_TIMER_CREATE(huffman_optimized->kernel_duration, handle_err);
     // Configure more shared memory for all kernels
     cudaFuncSetCacheConfig(gpujpeg_huffman_count_freqs_cc20<true>, cudaFuncCachePreferShared);
     cudaFuncSetCacheConfig(gpujpeg_huffman_count_freqs_cc20<false>, cudaFuncCachePreferShared);
 
-    if ( cudaMalloc(&huffman_optimized->freqs, 4 * sizeof(int) * 257) != cudaSuccess ) {
-        GPUJPEG_CUSTOM_TIMER_DESTROY(huffman_optimized->kernel_duration, { });
-        free(huffman_optimized);
-        return NULL;
-    }
+    cudaMalloc(&huffman_optimized->freqs, 4 * sizeof(int) * 257);
+    gpujpeg_cuda_check_error("Optimal Huffman freqs allocate", handle_err);
 
     return huffman_optimized;
+#undef handle_err
 }
 
 void

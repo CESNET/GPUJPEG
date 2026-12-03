@@ -140,6 +140,7 @@ extern const char *gj_term_reset;
 #endif
 
 struct gpujpeg_timer {
+    int initialized;
     int started;
     cudaEvent_t start;
     cudaEvent_t stop;
@@ -148,14 +149,20 @@ struct gpujpeg_timer {
 #define GPUJPEG_CUSTOM_TIMER_CREATE(name, err_action) \
     do { \
         GPUJPEG_CHECK(cudaEventCreate(&(name).start), err_action); \
+        (name).initialized = 1; \
         GPUJPEG_CHECK(cudaEventCreate(&(name).stop), err_action); \
+        (name).initialized = 2; \
         (name).started = 0; \
     } while (0)
 
 #define GPUJPEG_CUSTOM_TIMER_DESTROY(name, err_action) \
     do { \
-        GPUJPEG_CHECK(cudaEventDestroy((name).start), err_action); \
-        GPUJPEG_CHECK(cudaEventDestroy((name).stop), err_action); \
+        if ((name).initialized) { \
+            GPUJPEG_CHECK(cudaEventDestroy((name).start), err_action); \
+            if ((name).initialized == 2) { \
+                GPUJPEG_CHECK(cudaEventDestroy((name).stop), err_action); \
+            } \
+        } \
     } while (0)
 
 /**
