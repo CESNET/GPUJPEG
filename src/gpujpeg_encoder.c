@@ -548,10 +548,6 @@ gpujpeg_encoder_encode(struct gpujpeg_encoder* encoder, const struct gpujpeg_par
 
     GPUJPEG_CUSTOM_TIMER_STOP(coder->duration_dct_quantization, coder->param.perf_stats, coder->stream, return -1);
 
-    if ( ( rc = handle_huffman_optimal_table(encoder)) ) {
-        return rc;
-    }
-
     // Perform huffman coding on CPU (when restart interval is not set)
     if ( coder->param.restart_interval == 0 ) {
         // If restart interval is 0 then the GPU processing is in the end (even huffman coder will be performed on CPU)
@@ -566,15 +562,16 @@ gpujpeg_encoder_encode(struct gpujpeg_encoder* encoder, const struct gpujpeg_par
         cudaMemcpyAsync(coder->data_quantized, coder->d_data_quantized, coder->data_size * sizeof(int16_t),
                         cudaMemcpyDeviceToHost, coder->stream);
 
-        // Write header (before actual Huff encode because it writes directy to JPEG file)
-        gpujpeg_writer_write_header(encoder);
-
-        // Wait for async operations before the coding
-        cudaStreamSynchronize(coder->stream);
         GPUJPEG_CUSTOM_TIMER_STOP(coder->duration_memory_from, coder->param.perf_stats, coder->stream, return -1);
-
         GPUJPEG_CUSTOM_TIMER_START(coder->duration_huffman_coder, coder->param.perf_stats, coder->stream, return -1);
         // Perform huffman coding
+        if ( ( rc = handle_huffman_optimal_table(encoder)) ) {
+            return rc;
+        }
+        // Write header (after optimal tables are computed, before Huff encode appends data to JPEG buffer)
+        gpujpeg_writer_write_header(encoder);
+        // Wait for async operations before the coding
+        cudaStreamSynchronize(coder->stream);
         if ( gpujpeg_huffman_cpu_encoder_encode(encoder) != 0 ) {
             fprintf(stderr, "[GPUJPEG] [Error] Huffman encoder on CPU failed!\n");
             return -1;
@@ -585,6 +582,9 @@ gpujpeg_encoder_encode(struct gpujpeg_encoder* encoder, const struct gpujpeg_par
     else {
         GPUJPEG_CUSTOM_TIMER_START(coder->duration_huffman_coder, coder->param.perf_stats, coder->stream, return -1);
         // Perform huffman coding
+        if ( ( rc = handle_huffman_optimal_table(encoder)) ) {
+            return rc;
+        }
         unsigned int output_size;
         if ( gpujpeg_huffman_gpu_encoder_encode(encoder, encoder->huffman_gpu_encoder, &output_size) != 0 ) {
             fprintf(stderr, "[GPUJPEG] [Error] Huffman encoder on GPU failed!\n");

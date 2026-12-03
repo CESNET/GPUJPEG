@@ -509,6 +509,7 @@ gpujpeg_huffman_optimal_tab_gpu_create() {
     cudaFuncSetCacheConfig(gpujpeg_huffman_count_freqs_cc20<false>, cudaFuncCachePreferShared);
 
     if ( cudaMalloc(&huffman_optimized->freqs, 4 * sizeof(int) * 257) != cudaSuccess ) {
+        GPUJPEG_CUSTOM_TIMER_DESTROY(huffman_optimized->kernel_duration, { });
         free(huffman_optimized);
         return NULL;
     }
