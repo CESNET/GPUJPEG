@@ -78,8 +78,8 @@ tstr_to_mbs_helper(const TCHAR* tstr, char* mbs_buf, size_t mbs_len)
     WideCharToMultiByte(CP_UTF8, WC_ERR_INVALID_CHARS, tstr, -1, mbs_buf, size_needed, NULL, NULL);
     return mbs_buf;
 #else
-    (void) mbs_buf, (void) mbs_len;
-    return (char *) tstr;
+    snprintf(mbs_buf, mbs_len, "%s", tstr);
+    return mbs_buf;
 #endif
 }
 #define tstr_to_mbs(tstr) tstr_to_mbs_helper(tstr, (char[1024]){0}, 1024)
@@ -125,6 +125,7 @@ print_help(bool full)
            "\n");
     printf("   -q, --quality          set JPEG encoder quality level 0-100 (default 75)\n"
            "   -r, --restart          set JPEG encoder restart interval (default 8)\n"
+           "   -z, --optimize         generate optimized Huffman tables to reduce size\n"
            "   -S, --subsampled[=<s>] set JPEG encoder chroma subsampling in J:a:b[:A] format (default 4:2:0)\n"
            "   -i  --interleaved      set JPEG encoder to use interleaved stream\n"
            "   -g  --segment-info     set JPEG encoder to use segment info in stream\n"
@@ -354,11 +355,11 @@ debug_dump_infile(const char* filename, const uint8_t* image_data, size_t image_
     }
 }
 
-enum { CODER_OPTS_COUNT = 10 };
 struct coder_opts
 {
-    char* opt;
-    char* val;
+    unsigned count;
+    char opt[10][128];
+    char val[10][128];
 };
 static int
 assign_coder_opt(struct coder_opts* encoder_opts, struct coder_opts* decoder_opts, char* optval)
@@ -384,24 +385,22 @@ assign_coder_opt(struct coder_opts* encoder_opts, struct coder_opts* decoder_opt
     *delim = '\0';
     char *val = delim + 1;
     struct coder_opts* opts = strncmp(optval, "enc_", 4) == 0 ? encoder_opts : decoder_opts;
-    for ( int i = 0; i < CODER_OPTS_COUNT; ++i ) {
-        if ( opts[i].opt == NULL ) {
-            opts[i].opt = opt;
-            opts[i].val = val;
-            return 0;
-        }
+    if ( opts->count >= sizeof opts->opt / sizeof opts->opt[0] ) {
+        fprintf(stderr, "Too much options!\n");
+        return -1;
     }
-    fprintf(stderr, "Too much options!\n");
-    return -1;
+    snprintf(opts->opt[opts->count], sizeof opts->opt[opts->count], "%s", opt);
+    snprintf(opts->val[opts->count], sizeof opts->val[opts->count], "%s", val);
+    opts->count += 1;
+    return 0;
 }
 static bool
 set_encoder_opts(struct gpujpeg_encoder* encoder, const struct coder_opts* opts)
 {
-    while ( (*opts).opt != NULL ) {
-        if ( gpujpeg_encoder_set_option(encoder, (*opts).opt, (*opts).val) != 0 ) {
+    for ( unsigned i = 0; i < opts->count; i++ ) {
+        if ( gpujpeg_encoder_set_option(encoder, opts->opt[i], opts->val[i]) != 0 ) {
             return false;
         }
-        opts++;
     }
 
     return true;
@@ -409,11 +408,10 @@ set_encoder_opts(struct gpujpeg_encoder* encoder, const struct coder_opts* opts)
 static bool
 set_decoder_opts(struct gpujpeg_decoder* decoder, const struct coder_opts* opts)
 {
-    while ( (*opts).opt != NULL ) {
-        if ( gpujpeg_decoder_set_option(decoder, (*opts).opt, (*opts).val) != 0 ) {
+    for ( unsigned i = 0; i < opts->count; i++ ) {
+        if ( gpujpeg_decoder_set_option(decoder, opts->opt[i], opts->val[i]) != 0 ) {
             return false;
         }
-        opts++;
     }
 
     return true;
@@ -689,8 +687,8 @@ main(int argc, char *argv[])
     _Bool decode = 0;
     _Bool convert = 0;
     _Bool component_range = 0;
-    struct coder_opts decoder_options[CODER_OPTS_COUNT + 1] = {0};
-    struct coder_opts encoder_options[CODER_OPTS_COUNT + 1] = {0};
+    struct coder_opts decoder_options = {0};
+    struct coder_opts encoder_options = {0};
 
     // Flags
     struct options opts = {
@@ -720,6 +718,7 @@ main(int argc, char *argv[])
         {_T("size"),                    required_argument, 0, 's'},
         {_T("pixel-format"),            required_argument, 0, 'f'},
         {_T("colorspace"),              required_argument, 0, 'c'},
+        {_T("optimize"),                no_argument,       0, 'z'},
         {_T("quality"),                 required_argument, 0, 'q'},
         {_T("restart"),                 required_argument, 0, 'r'},
         {_T("segment-info"),            optional_argument, 0, 'g'},
@@ -731,6 +730,7 @@ main(int argc, char *argv[])
         {_T("component-range"),         no_argument,       0, 'R'},
         {_T("iterate"),                 required_argument, 0, 'n'},
         {_T("use-opengl"),              no_argument,       0, 'o'},
+        {_T("opt"),                     required_argument, 0, 'O'},
         {_T("info"),                    required_argument, 0, 'I'},
         {_T("native"),                  no_argument,       0, 'N'},
         {_T("version"),                 no_argument,       0, 'V'},
@@ -739,7 +739,7 @@ main(int argc, char *argv[])
     int ch = '\0';
     int optindex = 0;
     TCHAR* pos = 0;
-    while ( (ch = getopt_long(argc, argv, _T("CD:HI:LNO:RS::Vabc:edf:ghin:oq:r:s:v"), longopts, &optindex)) != -1 ) {
+    while ( (ch = getopt_long(argc, argv, _T("CD:HI:LNO:RS::Vabc:edf:ghin:oq:r:s:vz"), longopts, &optindex)) != -1 ) {
         switch (ch) {
         case 'a':
             opts.keep_alpha = true;
@@ -853,11 +853,14 @@ main(int argc, char *argv[])
             opts.debug = true;
             break;
         case 'O':
-            rc = assign_coder_opt(encoder_options, decoder_options, tstr_to_mbs(optarg));
-            if (rc != 0) {
+        case 'z': {
+            const TCHAR *arg = ch == 'z' ? _T("enc_huff_optimal=1") : optarg;
+            rc = assign_coder_opt(&encoder_options, &decoder_options, tstr_to_mbs(arg));
+            if ( rc != 0 ) {
                 return rc < 0 ? 1 : 0;
             }
             break;
+        }
         case '?':
             return -1;
         default:
@@ -963,7 +966,7 @@ main(int argc, char *argv[])
 
         // Create encoder
         struct gpujpeg_encoder* encoder = gpujpeg_encoder_create(NULL);
-        if ( encoder == NULL || !set_encoder_opts(encoder, encoder_options) ) {
+        if ( encoder == NULL || !set_encoder_opts(encoder, &encoder_options) ) {
             fprintf(stderr, "Failed to create encoder!\n");
             return -1;
         }
@@ -1003,7 +1006,7 @@ main(int argc, char *argv[])
 
         // Create decoder
         struct gpujpeg_decoder* decoder = gpujpeg_decoder_create(NULL);
-        if ( decoder == NULL || !set_decoder_opts(decoder, decoder_options) ) {
+        if ( decoder == NULL || !set_decoder_opts(decoder, &decoder_options) ) {
             fprintf(stderr, "Failed to create decoder!\n");
             return -1;
         }

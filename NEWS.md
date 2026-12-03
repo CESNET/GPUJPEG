@@ -7,7 +7,7 @@ should be used instead)
 - add encoder option GPUJPEG_ENC_OPT_HUFF_OPTIMAL to generate
 optimal Huffman tables. This reduces compressed size by some
 10-25% in case of images with many restart intervals as generated
-by GPUJPEG by default
+by GPUJPEG by default. For gpujpegtool enabled by -z/--optimize.
 
 2026-11-11 - 0.27.14
 ----------
