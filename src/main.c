@@ -358,8 +358,8 @@ debug_dump_infile(const char* filename, const uint8_t* image_data, size_t image_
 struct coder_opts
 {
     unsigned count;
-    char opt[10][128];
-    char val[10][128];
+    char opt[10][4096];
+    char val[10][4096];
 };
 static int
 assign_coder_opt(struct coder_opts* encoder_opts, struct coder_opts* decoder_opts, char* optval)
@@ -390,7 +390,10 @@ assign_coder_opt(struct coder_opts* encoder_opts, struct coder_opts* decoder_opt
         return -1;
     }
     snprintf(opts->opt[opts->count], sizeof opts->opt[opts->count], "%s", opt);
-    snprintf(opts->val[opts->count], sizeof opts->val[opts->count], "%s", val);
+    int ret = snprintf(opts->val[opts->count], sizeof opts->val[opts->count], "%s", val);
+    if ( ret >= (int)sizeof opts->val[opts->count] ) {
+        fprintf(stderr, "Value overflow for val: %s!\n", val);
+    }
     opts->count += 1;
     return 0;
 }
