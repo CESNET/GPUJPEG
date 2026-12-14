@@ -319,7 +319,7 @@ gpujpeg_reader_read_app1(uint8_t** image, struct gpujpeg_reader *reader)
     uint8_t type_tag[50];
     unsigned i = 0;
     const uint8_t* ptr = *image + 2;
-    while ( *ptr != '\0' && ptr < reader->image_end && i < sizeof type_tag  - 1 ) {
+    while ( ptr < reader->image_end && *ptr != '\0' && i < sizeof type_tag  - 1 ) {
         type_tag[i++] = *ptr++;
     }
     type_tag[i] = '\0';
@@ -1801,7 +1801,7 @@ gpujpeg_reader_get_image_info(uint8_t *image, size_t image_size, struct gpujpeg_
         {
             segments++;
             if (marker == GPUJPEG_MARKER_SOS) {
-                if(image_size < 3) {
+                if ( reader.image_end - image < 3 ) {
                     fprintf(stderr, "[GPUJPEG] [Error] SOS ends prematurely\n");
                     return -1;
                 }
@@ -1819,7 +1819,7 @@ gpujpeg_reader_get_image_info(uint8_t *image, size_t image_size, struct gpujpeg_
             }
 
             while(1) {
-                if(image_size < 1) {
+                if ( reader.image_end - image < 1 ) {
                     fprintf(stderr, "[GPUJPEG] [Error] SOS ends prematurely\n");
                     return -1;
                 }
@@ -1827,12 +1827,11 @@ gpujpeg_reader_get_image_info(uint8_t *image, size_t image_size, struct gpujpeg_
                 if(*image != 0xff)
                 {
                     image++;
-                    image_size--;
                     continue;
                 }
 
                 // 0xff, so check if next byte is 0x00
-                if(image_size < 2) {
+                if ( reader.image_end - image < 2 ) {
                     fprintf(stderr, "[GPUJPEG] [Error] SOS ends prematurely\n");
                     return -1;
                 }
@@ -1840,7 +1839,6 @@ gpujpeg_reader_get_image_info(uint8_t *image, size_t image_size, struct gpujpeg_
                 if(image[1] == 0x00)
                 {
                     image += 2;
-                    image_size -= 2;
                     continue;
                 }
 
